@@ -4,6 +4,8 @@ import com.sky.dto.CategoryDTO;
 import com.sky.dto.CategoryPageQueryDTO;
 import com.sky.result.PageResult;
 
+import java.util.List;
+
 public interface CategoryService {
     /**
      * 新增分类
@@ -36,4 +38,6 @@ public interface CategoryService {
      * @param categoryDTO
      */
     void update(CategoryDTO categoryDTO);
+
+    List list(Integer type);
 }
