@@ -33,15 +33,11 @@ import java.util.UUID;
 @Slf4j
 public class CommonController {
 
-//    @Autowired
-//    private AliOssUtil aliOssUtil;
-
     @Value("${file.upload-path}")
-    private String imgUrl;//注意这里进行属性绑定
+    private String uploadPath; // 注意这里进行属性绑定
 
     /**
      * 文件上传
-     *
      * @param file
      * @return
      */
@@ -49,37 +45,35 @@ public class CommonController {
     @ApiOperation("文件上传")
     public Result<String> upload(MultipartFile file) {
         log.info("文件上传：{}", file);
-//注释掉之前的代码
-//        try {
-//            //原始文件名
-//            String originalFilename = file.getOriginalFilename();
-//            //获取原始文件名的后缀   dfdfdf.png
-//            String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
-//            //构建新文件名称
-//            String objectName = UUID.randomUUID().toString() + extension;
-//            //文件请求路径
-//            String filePath = aliOssUtil.upload(file.getBytes(), objectName);
-//            return Result.success(filePath);
-//        } catch (IOException e) {
-//            log.error("文件上传失败：{}",e);
-//        }
-//        return Result.success(MessageConstant.UPLOAD_FAILED);
-        //获取文件名后缀名
-        String originalFilename = file.getOriginalFilename();
-        //设置请求前缀
-        String requestHeader = "http://localhost:8080/images/";
-        //进行新文件名拼接
-        String objectName = UUID.randomUUID().toString() + originalFilename;
+
         try {
-            //将文件保存指定目录
-            file.transferTo(new File(imgUrl + objectName));
-            System.out.println("文件上传成功");
-            System.out.println("图片返回后端的地址为：" + requestHeader + objectName);
-            return Result.success(requestHeader + objectName);
+            // 获取文件名后缀
+            String originalFilename = file.getOriginalFilename();
+            String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+
+            // 构建新文件名（使用UUID避免冲突）
+            String newFileName = UUID.randomUUID().toString() + extension;
+
+            // 确保上传目录存在
+            File uploadDir = new File(uploadPath);
+            if (!uploadDir.exists()) {
+                uploadDir.mkdirs();
+                log.info("创建上传目录: {}", uploadPath);
+            }
+
+            // 保存文件到指定目录
+            File destFile = new File(uploadPath + File.separator + newFileName);
+            file.transferTo(destFile);
+            log.info("文件上传成功，保存路径: {}", destFile.getAbsolutePath());
+
+            // 返回访问URL（与资源映射路径一致）
+            String fileUrl = "http://localhost:8080/images/" + newFileName;
+            log.info("图片访问URL: {}", fileUrl);
+
+            return Result.success(fileUrl);
         } catch (Exception e) {
-            log.error("文件上传失败：" + e);
-            e.printStackTrace();
+            log.error("文件上传失败", e);
+            return Result.error(MessageConstant.UPLOAD_FAILED);
         }
-        return Result.error(MessageConstant.UPLOAD_FAILED);
     }
 }

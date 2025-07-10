@@ -32,7 +32,7 @@ public class GlobalExceptionHandler {
     public Result exceptionHandler(SQLIntegrityConstraintViolationException ex){
         //Duplicate entry 'zhangsan' for key 'employee.idx_username'
         //用户名存在抛出异常
-        log.info("用户名已存在");
+        log.info("异常：{}", ex.getMessage());
         String msg = ex.getMessage();
         if(msg.contains("Duplicate entry")){
             String[] s = msg.split(" ");
