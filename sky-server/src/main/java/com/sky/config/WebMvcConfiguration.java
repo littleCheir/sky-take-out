@@ -53,17 +53,36 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
      * 扫描com.sky.controller包下的所有接口，生成接口文档
      */
     @Bean // 将Docket对象注入Spring容器，用于生成接口文档
-    public Docket docket() {
-        log.info("正在生成接口文档");
+    public Docket docket1() {
+        log.info("正在生成接口文档1");
         ApiInfo apiInfo = new ApiInfoBuilder() // 构建接口文档信息
                 .title("苍穹外卖项目接口文档") // 文档标题
                 .version("2.0") // 版本号
                 .description("苍穹外卖项目接口文档") // 描述
                 .build();
         Docket docket = new Docket(DocumentationType.SWAGGER_2) // 指定文档类型为Swagger2
+                .groupName("管理端接口")
                 .apiInfo(apiInfo) // 设置文档信息
                 .select() // 选择要扫描的接口
-                .apis(RequestHandlerSelectors.basePackage("com.sky.controller")) // 扫描com.sky.controller包
+                .apis(RequestHandlerSelectors.basePackage("com.sky.controller.admin")) // 扫描com.sky.controller包
+                .paths(PathSelectors.any()) // 匹配所有路径
+                .build();
+        return docket;
+    }
+
+    @Bean // 将Docket对象注入Spring容器，用于生成接口文档
+    public Docket docket2() {
+        log.info("正在生成接口文档2");
+        ApiInfo apiInfo = new ApiInfoBuilder() // 构建接口文档信息
+                .title("苍穹外卖项目接口文档") // 文档标题
+                .version("2.0") // 版本号
+                .description("苍穹外卖项目接口文档") // 描述
+                .build();
+        Docket docket = new Docket(DocumentationType.SWAGGER_2) // 指定文档类型为Swagger2
+                .groupName("用户端接口")
+                .apiInfo(apiInfo) // 设置文档信息
+                .select() // 选择要扫描的接口
+                .apis(RequestHandlerSelectors.basePackage("com.sky.controller.user")) // 扫描com.sky.controller包
                 .paths(PathSelectors.any()) // 匹配所有路径
                 .build();
         return docket;
