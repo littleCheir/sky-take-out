@@ -16,6 +16,7 @@ import com.sky.mapper.SetmealDishMapper;
 import com.sky.mapper.SetmealMapper;
 import com.sky.result.PageResult;
 import com.sky.service.SetmealService;
+import com.sky.vo.DishItemVO;
 import com.sky.vo.SetmealVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -23,7 +24,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -151,5 +151,25 @@ public class SetmealServiceImpl implements SetmealService {
             //删除套餐关联的菜品
             setmealDishMapper.deleteBySetmealId(id);
         }
+    }
+
+    /**
+     * 根据分类id查询套餐
+     * @param categoryId
+     * @return
+     */
+    public List<Setmeal> getByCategoryId(Long categoryId) {
+        List<Setmeal> result = setmealMapper.getByCategoryId(categoryId);
+        return result;
+    }
+
+    /**
+     * 根据套餐id查询包含的菜品列表
+     * @param setmealId
+     * @return
+     */
+    public List<DishItemVO> getBySetmealId(Long setmealId) {
+        List<DishItemVO> result = setmealDishMapper.getByDishItemVOId(setmealId);
+        return result;
     }
 }

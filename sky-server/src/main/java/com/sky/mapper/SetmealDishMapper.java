@@ -1,6 +1,7 @@
 package com.sky.mapper;
 
 import com.sky.entity.SetmealDish;
+import com.sky.vo.DishItemVO;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
@@ -45,4 +46,15 @@ public interface SetmealDishMapper {
      */
     @Select("select dish_id from sky_take_out.setmeal_dish where setmeal_id = #{setmealId}")
     List<Long> getDishIdBySetmealId(Integer setmealId);
+
+    /**
+     * 根据套餐id查询包含的菜品列表
+     * @param setmealId
+     * @return
+     */
+    @Select("select sd.name, sd.copies, d.image, d.description" +
+            " from sky_take_out.setmeal_dish sd left join " +
+            "sky_take_out.dish d on sd.dish_id = d.id " +
+            "where sd.setmeal_id = #{setmealId}")
+    List<DishItemVO> getByDishItemVOId(Long setmealId);
 }

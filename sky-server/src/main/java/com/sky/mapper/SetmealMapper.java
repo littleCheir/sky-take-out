@@ -66,4 +66,12 @@ public interface SetmealMapper {
      */
     @Delete("delete from sky_take_out.setmeal where id = #{id}")
     void deleteById(Long id);
+
+    /**
+     * 根据分类id查询套餐
+     * @param categoryId
+     * @return
+     */
+    @Select("select * from sky_take_out.setmeal where category_id = #{categoryId}")
+    List<Setmeal> getByCategoryId(Long categoryId);
 }
