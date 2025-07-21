@@ -2,6 +2,7 @@ package com.sky.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sky.interceptor.JwtTokenAdminInterceptor;
+import com.sky.interceptor.JwtTokenUserInterceptor;
 import com.sky.json.JacksonObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,8 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
 
     @Autowired
     private JwtTokenAdminInterceptor jwtTokenAdminInterceptor; // 注入自定义JWT拦截器
+    @Autowired
+    private JwtTokenUserInterceptor jwtTokenUserInterceptor;
 
     // 新增：注入配置文件中的文件上传路径（对应application.yml中的file.upload-path）
     @Value("${file.upload-path}")
@@ -46,6 +49,11 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
         registry.addInterceptor(jwtTokenAdminInterceptor) // 添加自定义拦截器
                 .addPathPatterns("/admin/**") // 拦截所有/admin/开头的请求
                 .excludePathPatterns("/admin/employee/login"); // 排除登录接口（不需要校验令牌）
+
+        registry.addInterceptor(jwtTokenUserInterceptor) // 添加自定义拦截器
+                .addPathPatterns("/user/**") // 拦截所有/user/开头的请求
+                .excludePathPatterns("/user/user/login") // 排除登录接口（不需要校验令牌）
+                .excludePathPatterns("/user/shop/status");
     }
 
     /**
