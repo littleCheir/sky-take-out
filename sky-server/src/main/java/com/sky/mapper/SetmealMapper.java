@@ -72,6 +72,6 @@ public interface SetmealMapper {
      * @param categoryId
      * @return
      */
-    @Select("select * from sky_take_out.setmeal where category_id = #{categoryId}")
+    @Select("select * from sky_take_out.setmeal where category_id = #{categoryId} and status = 1")
     List<Setmeal> getByCategoryId(Long categoryId);
 }
