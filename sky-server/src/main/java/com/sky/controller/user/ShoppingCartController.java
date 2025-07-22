@@ -57,4 +57,17 @@ public class ShoppingCartController {
         return Result.success();
     }
 
+    /**
+     * 删除购物车中的一个菜品
+     * @param shoppingCartDTO
+     * @return
+     */
+    @PostMapping("/sub")
+    @ApiOperation("删除购物车中的一个菜品")
+    public Result deleteShoppingCart(@RequestBody ShoppingCartDTO shoppingCartDTO){
+        log.info("删除购物车中的一个菜品: {}", shoppingCartDTO);
+        shoppingCartService.deleteShoppingCart(shoppingCartDTO);
+        return Result.success();
+    }
+
 }
