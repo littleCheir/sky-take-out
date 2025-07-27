@@ -64,15 +64,22 @@ public class UserOrderController {
 
     /**
      * 订单支付
+     *
      * @param ordersPaymentDTO
      * @return
      */
-    //@PutMapping("/payment")
+    @PutMapping("/payment")
     @ApiOperation("订单支付")
-    public Result payment(@RequestBody OrdersPaymentDTO ordersPaymentDTO){
-        log.info("支付");
-        orderService.payment(ordersPaymentDTO);
-        return Result.success();
+    public Result<OrderPaymentVO> payment(@RequestBody OrdersPaymentDTO ordersPaymentDTO) throws Exception {
+        log.info("订单支付：{}", ordersPaymentDTO);
+        OrderPaymentVO orderPaymentVO = orderService.payment(ordersPaymentDTO);
+        log.info("生成预支付交易单：{}", orderPaymentVO);
+
+        //获取订单号，修改数据库中的订单状态
+        String orderNumber = ordersPaymentDTO.getOrderNumber();
+        orderService.paySuccess(orderNumber);
+
+        return Result.success(orderPaymentVO);
     }
 
     /**

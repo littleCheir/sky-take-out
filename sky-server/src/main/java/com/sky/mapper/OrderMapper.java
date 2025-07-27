@@ -34,11 +34,11 @@ public interface OrderMapper {
     Orders getById(Integer id);
 
     /**
-     * 订单支付
-     * @param ordersPaymentDTO
+     * 根据订单号查询订单
+     * @param orderNumber
      */
-    @Update("update sky_take_out.orders set pay_method = #{payMethod}, pay_status = 1 where number = #{orderNumber}")
-    void payment(OrdersPaymentDTO ordersPaymentDTO);
+    @Select("select * from sky_take_out.orders where number = #{orderNumber}")
+    Orders getByNumber(String orderNumber);
 
     /**
      * 更新订单
