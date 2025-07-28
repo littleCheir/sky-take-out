@@ -2,15 +2,17 @@ package com.sky.mapper;
 
 import com.github.pagehelper.Page;
 import com.sky.dto.OrdersPageQueryDTO;
-import com.sky.dto.OrdersPaymentDTO;
 import com.sky.entity.Orders;
 import org.apache.ibatis.annotations.*;
+
+import java.time.LocalDateTime;
 
 @Mapper
 public interface OrderMapper {
 
     /**
      * 添加数据
+     *
      * @param orders
      */
     @Insert("insert into sky_take_out.orders (number, status, user_id, address_book_id, order_time, checkout_time, pay_method, pay_status, amount, remark, phone, address, user_name, consignee, cancel_reason, rejection_reason, cancel_time, estimated_delivery_time, delivery_status, delivery_time, pack_amount, tableware_number, tableware_status) " +
@@ -20,6 +22,7 @@ public interface OrderMapper {
 
     /**
      * 分页查询
+     *
      * @param ordersPageQueryDTO
      * @return
      */
@@ -27,6 +30,7 @@ public interface OrderMapper {
 
     /**
      * 根据id查询订单
+     *
      * @param id
      * @return
      */
@@ -35,6 +39,7 @@ public interface OrderMapper {
 
     /**
      * 根据订单号查询订单
+     *
      * @param orderNumber
      */
     @Select("select * from sky_take_out.orders where number = #{orderNumber}")
@@ -42,15 +47,40 @@ public interface OrderMapper {
 
     /**
      * 更新订单
+     *
      * @param newOrder
      */
     void update(Orders newOrder);
 
     /**
      * 根据派送状态查询数量
+     *
      * @param status
      * @return
      */
     @Select("select count(id) from sky_take_out.orders where status = #{status}")
     Integer countByStatus(Integer status);
+
+    /**
+     * 修改超时订单状态
+     *
+     * @param time
+     * @param resourceStatus
+     * @param targetStatus
+     * @param reason
+     * @param cancelTime
+     */
+    @Update("update sky_take_out.orders set status = #{targetStatus}, cancel_reason = #{reason}, cancel_time = #{cancelTime} " +
+            "where status = #{resourceStatus} and order_time < #{time}")
+    void updateByStatusAndOrderTimeTLE(LocalDateTime time, Integer resourceStatus, Integer targetStatus, String reason, LocalDateTime cancelTime);
+
+    /**
+     * 修改一直在派送中订单状态
+     * @param time
+     * @param resourceStatus
+     * @param targetStatus
+     */
+    @Update("update sky_take_out.orders set status = #{targetStatus} " +
+            "where status = #{resourceStatus} and order_time < #{time}")
+    void updateByStatusAndOrderTimeDLE(LocalDateTime time, Integer resourceStatus, Integer targetStatus);
 }
