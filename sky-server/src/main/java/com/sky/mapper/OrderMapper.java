@@ -2,10 +2,14 @@ package com.sky.mapper;
 
 import com.github.pagehelper.Page;
 import com.sky.dto.OrdersPageQueryDTO;
+import com.sky.entity.DailyOrders;
+import com.sky.entity.DailyTurnover;
 import com.sky.entity.Orders;
 import org.apache.ibatis.annotations.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface OrderMapper {
@@ -83,4 +87,18 @@ public interface OrderMapper {
     @Update("update sky_take_out.orders set status = #{targetStatus} " +
             "where status = #{resourceStatus} and order_time < #{time}")
     void updateByStatusAndOrderTimeDLE(LocalDateTime time, Integer resourceStatus, Integer targetStatus);
+
+    /**
+     * 查询明天营业额
+     * @param map
+     * @return
+     */
+    List<DailyTurnover> sumByDateRange(Map<String, Object> map);
+
+    /**
+     * 根据订单状态与时间返回每一天的订单总数
+     * @param map
+     * @return
+     */
+    List<DailyOrders> sumByStatusAndDate(Map<String, Object> map);
 }

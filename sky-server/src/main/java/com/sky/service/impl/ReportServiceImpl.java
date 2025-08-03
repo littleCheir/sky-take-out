@@ -1,12 +1,15 @@
 package com.sky.service.impl;
 
+import com.sky.entity.DailyOrders;
 import com.sky.entity.DailyTurnover;
 import com.sky.entity.DailyUser;
 import com.sky.entity.Orders;
 import com.sky.exception.BaseException;
-import com.sky.mapper.ReportMapper;
+import com.sky.mapper.OrderMapper;
 import com.sky.mapper.UserMapper;
 import com.sky.service.ReportService;
+import com.sky.vo.OrderReportVO;
+import com.sky.vo.OrderStatisticsVO;
 import com.sky.vo.TurnoverReportVO;
 import com.sky.vo.UserReportVO;
 import org.apache.poi.util.StringUtil;
@@ -17,12 +20,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 @Service
 public class ReportServiceImpl implements ReportService {
 
     @Autowired
-    private ReportMapper reportMapper;
+    private OrderMapper orderMapper;
     @Autowired
     private UserMapper userMapper;
 
@@ -36,27 +41,17 @@ public class ReportServiceImpl implements ReportService {
         //获取timeList集合
         List<LocalDate> timeList = getTimeList(begin, end);
 
-        //查询数据库，返回List<DailyTurnover>集合，将每一天的日期与营业额封装返回
-        LocalDateTime beginTime = LocalDateTime.of(timeList.get(0), LocalTime.MIN);
-        LocalDateTime endTime = LocalDateTime.of(timeList.get(timeList.size() - 1), LocalTime.MAX);
-        Map<String, Object> map = new HashMap<>();
-        map.put("begin", beginTime);
-        map.put("end", endTime);
-        map.put("status", Orders.COMPLETED);
-        List<DailyTurnover> dailyTurnoverList = reportMapper.sumByDateRange(map);
-
-        //创建turnoverMap，将dailyTurnoverList中数据映射到里面
-        Map<LocalDate, Double> turnoverMap = new HashMap<>();
-        for (DailyTurnover dailyTurnover : dailyTurnoverList) {
-            turnoverMap.put(dailyTurnover.getOrderDate(), dailyTurnover.getDailyAmount());
-        }
-
-        //按照日期列表顺序将营业额数据填充到turnoverList中
-        List<Double> turnoverList = new ArrayList<>();
-        for (LocalDate date : timeList) {
-            Double turnover = turnoverMap.getOrDefault(date, 0.0);
-            turnoverList.add(turnover);
-        }
+        //调用方法返回数据
+        List<Double> turnoverList = getList(
+                timeList,
+                Orders.COMPLETED,
+                orderMapper::sumByDateRange,
+                DailyTurnover::getOrderDate,
+                DailyTurnover::getDailyAmount,
+                begin,
+                end,
+                0.0
+        );
 
         //创建并返回VO
         return TurnoverReportVO.builder()
@@ -75,24 +70,25 @@ public class ReportServiceImpl implements ReportService {
         //获取timeList集合
         List<LocalDate> timeList = getTimeList(begin, end);
 
-        //查询数据库，返回List<DailyUser>集合，将日期与新增用户数封装返回
-        Map<String, Object> map = new HashMap<>();
-        map.put("begin", LocalDateTime.of(timeList.get(0), LocalTime.MIN));
-        map.put("end", LocalDateTime.of(timeList.get(timeList.size() - 1), LocalTime.MAX));
-        List<DailyUser> dailyUserList = userMapper.getAddUserByDate(map);
-
-        //创建addUserMap，将dailyUserList中数据映射到里面
-        Map<LocalDate, Integer> addUserMap = new HashMap<>();
-        for (DailyUser addUser : dailyUserList) {
-            addUserMap.put(addUser.getOrderDate(), addUser.getAddUser());
-        }
-
-        //按照日期列表顺序将新增用户数据填充到addUserList中
-        List<Integer> addUserList = new ArrayList<>();
-        for (LocalDate date : timeList) {
-            Integer addUser = addUserMap.getOrDefault(date, 0);
-            addUserList.add(addUser);
-        }
+        //调用方法返回数据
+        List<Integer> addUserList = getList(
+                timeList,
+                null,
+                userMapper::getAddUserByDate,
+                DailyUser::getOrderDate,
+                DailyUser::getAddUser,
+                begin,
+                end,
+                0
+        );
+        Map<LocalDate, Integer> addUserMap = getMap(
+                null,
+                userMapper::getAddUserByDate,
+                DailyUser::getOrderDate,
+                DailyUser::getAddUser,
+                begin,
+                end
+        );
 
         //获取第一天用户总数
         Integer totalUser = userMapper.getTotalUserByCreateTime(LocalDateTime.of(timeList.get(0), LocalTime.MAX));
@@ -112,6 +108,63 @@ public class ReportServiceImpl implements ReportService {
                 .newUserList(StringUtil.join(",", addUserList))
                 .totalUserList(StringUtil.join(",", totalUserList))
                 .build();
+    }
+
+    /**
+     * 订单统计
+     * @param begin
+     * @param end
+     * @return
+     */
+    public OrderReportVO OrdersStatistics(LocalDate begin, LocalDate end) {
+        //获取timeList集合
+        List<LocalDate> timeList = getTimeList(begin, end);
+
+        //调用方法返回数据，总订单
+        List<Integer> totalOrderList = getList(
+                timeList,
+                null,
+                orderMapper::sumByStatusAndDate,
+                DailyOrders::getOrderDate,
+                DailyOrders::getOrderNumber,
+                begin,
+                end,
+                0
+        );
+        //调用方法返回数据，有效订单
+        List<Integer> validOrderList = getList(
+                timeList,
+                Orders.COMPLETED,
+                orderMapper::sumByStatusAndDate,
+                DailyOrders::getOrderDate,
+                DailyOrders::getOrderNumber,
+                begin,
+                end,
+                0
+        );
+
+        //计算订单总数以及有效订单总数
+        Integer totalOrder = 0;
+        for (Integer i : totalOrderList) {
+            totalOrder += i;
+        }
+        Integer validOrder = 0;
+        for (Integer i : validOrderList) {
+            validOrder += i;
+        }
+
+        //计算订单完成率
+        Double orderCompletionRate = totalOrder == 0 ? 0.0 : validOrder.doubleValue() / totalOrder;
+
+        return OrderReportVO.builder()
+                .dateList(StringUtil.join(",", timeList))
+                .orderCountList(StringUtil.join(",", totalOrderList))
+                .validOrderCountList(StringUtil.join(",", validOrderList))
+                .totalOrderCount(totalOrder)
+                .validOrderCount(validOrder)
+                .orderCompletionRate(orderCompletionRate)
+                .build();
+
     }
 
     /**
@@ -135,6 +188,81 @@ public class ReportServiceImpl implements ReportService {
         }
 
         return timeList;
+    }
+
+    /**
+     * 私有方法
+     * 查询数据库，返回List集合，将日期与对应数据封装返回，
+     * 再创建Map，将List集合中数据映射到里面，返回map集合
+     * @param status
+     * @param getList
+     * @param getLocalDate
+     * @param getU
+     * @param begin
+     * @param end
+     * @return
+     * @param <T>
+     * @param <U>
+     */
+    private static <T, U> Map<LocalDate, U> getMap(
+            Integer status, //状态
+            Function<Map<String, Object>, List<T>> getList, //查询数据库
+            Function<T, LocalDate> getLocalDate, //查询T中时间
+            Function<T, U> getU, //查询T中对象
+            LocalDate begin, //开始时间
+            LocalDate end) {
+
+        //从数据库中将相应数据查出来，封装到list集合中
+        Map<String, Object> map = new HashMap<>();
+        map.put("begin", LocalDateTime.of(begin, LocalTime.MIN));
+        map.put("end", LocalDateTime.of(end, LocalTime.MAX));
+        if(status != null){
+            map.put("status", status);
+        }
+        List<T> list = getList.apply(map);
+
+        //将list集合中的数据映射到map中并返回
+        Map<LocalDate, U> resultMap = new HashMap<>();
+        for (T t : list) {
+            resultMap.put(getLocalDate.apply(t), getU.apply(t));
+        }
+        return resultMap;
+    }
+
+    /**
+     * 私有方法
+     * 返回含有数据的list集合
+     * @param timeList
+     * @param status
+     * @param getList
+     * @param getLocalDate
+     * @param getU
+     * @param begin
+     * @param end
+     * @param defaultValue
+     * @return
+     * @param <T>
+     * @param <U>
+     */
+    private static <T, U> List<U> getList(
+            List<LocalDate> timeList, //时间集合
+            Integer status, //状态
+            Function<Map<String, Object>, List<T>> getList, //查询数据库
+            Function<T, LocalDate> getLocalDate, //查询T中时间
+            Function<T, U> getU,
+            LocalDate begin, //开始时间
+            LocalDate end,
+            U defaultValue){//查询T中对象
+        //获取 时间->U 映射map
+        Map<LocalDate, U> map = getMap(status, getList, getLocalDate, getU, begin, end);
+
+        //创建集合，循环加入数据并返回
+        List<U> list = new ArrayList<>();
+        for(LocalDate date : timeList) {
+            U value = map.getOrDefault(date, defaultValue);
+            list.add(value);
+        }
+        return list;
     }
 
 }
