@@ -1,6 +1,7 @@
 package com.sky.mapper;
 
 import com.github.pagehelper.Page;
+import com.sky.dto.GoodsSalesDTO;
 import com.sky.dto.OrdersPageQueryDTO;
 import com.sky.entity.DailyOrders;
 import com.sky.entity.DailyTurnover;
@@ -101,4 +102,13 @@ public interface OrderMapper {
      * @return
      */
     List<DailyOrders> sumByStatusAndDate(Map<String, Object> map);
+
+    /**
+     * 根据日期返回销量前十的菜品
+     *
+     * @param beginTime
+     * @param endTime
+     * @return
+     */
+    List<GoodsSalesDTO> getTop10(LocalDateTime beginTime, LocalDateTime endTime);
 }

@@ -54,4 +54,13 @@
         group by cast(order_time as date)
     </select>
 
+    <select id="getTop10" resultType="com.sky.dto.GoodsSalesDTO">
+        select od.name name, sum(od.number) number
+        from sky_take_out.order_detail od, sky_take_out.orders o
+        where o.status = 5 and od.order_id = o.id and order_time between '2025-07-24 00:00:00' and '2025-07-31 23:59:59'
+        group by od.name
+        order by number desc
+        limit 0, 10
+    </select>
+
 </mapper>

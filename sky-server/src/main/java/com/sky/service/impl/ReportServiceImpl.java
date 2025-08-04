@@ -1,5 +1,6 @@
 package com.sky.service.impl;
 
+import com.sky.dto.GoodsSalesDTO;
 import com.sky.entity.DailyOrders;
 import com.sky.entity.DailyTurnover;
 import com.sky.entity.DailyUser;
@@ -8,10 +9,7 @@ import com.sky.exception.BaseException;
 import com.sky.mapper.OrderMapper;
 import com.sky.mapper.UserMapper;
 import com.sky.service.ReportService;
-import com.sky.vo.OrderReportVO;
-import com.sky.vo.OrderStatisticsVO;
-import com.sky.vo.TurnoverReportVO;
-import com.sky.vo.UserReportVO;
+import com.sky.vo.*;
 import org.apache.poi.util.StringUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -21,7 +19,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 @Service
 public class ReportServiceImpl implements ReportService {
@@ -165,6 +162,34 @@ public class ReportServiceImpl implements ReportService {
                 .orderCompletionRate(orderCompletionRate)
                 .build();
 
+    }
+
+    /**
+     * 统计销量排名前十的菜品
+     * @param begin
+     * @param end
+     * @return
+     */
+    public SalesTop10ReportVO getTop10(LocalDate begin, LocalDate end) {
+        //查询数据库，返回销量排名前十的List集合
+        LocalDateTime beginTime = LocalDateTime.of(begin, LocalTime.MIN);
+        LocalDateTime endTime = LocalDateTime.of(end, LocalTime.MAX);
+        List<GoodsSalesDTO> top10 = orderMapper.getTop10(beginTime, endTime);
+        //封装菜品名称集合
+        List<String> dishNameList = new ArrayList<>();
+        for (GoodsSalesDTO goods : top10) {
+            dishNameList.add(goods.getName());
+        }
+        //封装菜品销量集合
+        List<Integer> dishSalesList = new ArrayList<>();
+        for (GoodsSalesDTO goods : top10) {
+            dishSalesList.add(goods.getNumber());
+        }
+        //封装并返回数据
+        return SalesTop10ReportVO.builder()
+                .nameList(StringUtil.join(",", dishNameList))
+                .numberList(StringUtil.join(",", dishSalesList))
+                .build();
     }
 
     /**
