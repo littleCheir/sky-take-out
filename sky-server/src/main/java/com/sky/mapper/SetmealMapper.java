@@ -74,4 +74,12 @@ public interface SetmealMapper {
      */
     @Select("select * from sky_take_out.setmeal where category_id = #{categoryId} and status = 1")
     List<Setmeal> getByCategoryId(Long categoryId);
+
+    /**
+     * 根据状态查询套餐数量
+     * @param status
+     * @return
+     */
+    @Select("select count(id) from sky_take_out.setmeal where status = #{status}")
+    Integer countByStatus(Integer status);
 }

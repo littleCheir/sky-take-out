@@ -111,4 +111,19 @@ public interface OrderMapper {
      * @return
      */
     List<GoodsSalesDTO> getTop10(LocalDateTime beginTime, LocalDateTime endTime);
+
+    /**
+     * 根据map返回订单数
+     * @param map
+     * @return
+     */
+    Integer countByMap(Map<String, Object> map);
+
+    /**
+     * 根据map返回营业额
+     *
+     * @param map
+     * @return
+     */
+    Double sumByMap(Map<String, Object> map);
 }

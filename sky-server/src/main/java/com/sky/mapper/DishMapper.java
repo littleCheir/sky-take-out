@@ -74,4 +74,11 @@ public interface DishMapper {
      */
     @Select("select d.* from sky_take_out.dish d left join sky_take_out.setmeal_dish s on d.id = s.dish_id where s.setmeal_id = #{setmealId}")
     List<Dish> getBySetmealId(Long setmealId);
+
+    /**
+     * 根据销售状态统计菜品数量
+     * @return
+     */
+    @Select("select count(id) from sky_take_out.dish where status = #{status}")
+    Integer countByStatus(Integer status);
 }
